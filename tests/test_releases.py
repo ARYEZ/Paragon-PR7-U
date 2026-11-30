@@ -8,12 +8,15 @@ from pr7u.updates import UpdateError
 
 def test_the_catalog_is_the_whole_family():
     from conftest import LETTERS
-    assert [a.name for a in catalog.APPS] == [f"PR7-{x}" for x in LETTERS]
-    assert len({a.appid for a in catalog.APPS}) == 25 and family.APPS["PR7-U"] not in {a.appid for a in catalog.APPS}
+    assert [a.name for a in catalog.APPS] == [f"PR7-{x}" for x in LETTERS] + ["Paragon Photo"]
+    assert len({a.appid for a in catalog.APPS}) == 26 and family.APPS["PR7-U"] not in {a.appid for a in catalog.APPS}
     for a in catalog.APPS:
-        assert Path(a.icon).is_file() and a.repo == f"ARYEZ/Paragon-{a.name}"
+        assert Path(a.icon).is_file()
+        assert a.repo == ("ARYEZ/Paragon-Photo" if a.kind == "msi" else f"ARYEZ/Paragon-{a.name}")
+    assert catalog.BY_LETTER["PHOTO"].appid == "{39556261-EBF9-45B1-A598-0799CD533032}"   # its MSI UpgradeCode
     assert [a.letter for a in catalog.pick("q, PR7-z")] == ["Z", "Q"]       # catalogue order
-    assert len(catalog.pick("all")) == 25 and [a.name for a in catalog.pick("du")] == ["PR7-DU"]
+    assert len(catalog.pick("all")) == 26 and [a.name for a in catalog.pick("du")] == ["PR7-DU"]
+    assert [a.name for a in catalog.pick("photo")] == [a.name for a in catalog.pick("Paragon Photo")] == ["Paragon Photo"]
     with pytest.raises(ValueError):
         catalog.pick("Z,X")
 
@@ -38,7 +41,7 @@ def test_survey_states(fam):
     rows = {r.app.letter: r for r in releases.survey(fetch=fam.fetch, reader=fam.reader)}
     assert {k: r.state for k, r in rows.items()} == {"Z": "update", "W": "new", "L": "current", "F": "error",
                                                        "E": "current", "R": "new", "P": "new", "M": "new",
-                                                       "Q": "unreleased", "DU": "new", "CB": "new", "IS": "new", "PM": "new", "SM": "new", "HB": "new", "FS": "new", "AR": "new", "WM": "new", "HX": "new", "DB": "new", "UN": "new", "LN": "new", "HW": "new", "BK": "new", "TM": "new"}
+                                                       "Q": "unreleased", "DU": "new", "CB": "new", "IS": "new", "PM": "new", "SM": "new", "HB": "new", "FS": "new", "AR": "new", "WM": "new", "HX": "new", "DB": "new", "UN": "new", "LN": "new", "HW": "new", "BK": "new", "TM": "new", "PHOTO": "new"}
     assert rows["Z"].wanted and not rows["E"].wanted and "network down" in rows["F"].error
 
 
@@ -100,3 +103,46 @@ def test_uninstall_runs_the_uninstaller_quietly_and_waits_for_windows(fam):
     row = releases.survey([catalog.BY_LETTER["M"]], reader=fam.reader, online=False)[0]
     with pytest.raises(UpdateError, match="still lists"):
         releases.uninstall(row, runner=late, reader=fam.reader, wait=0)
+
+
+def test_paragon_photo_installs_updates_and_uninstalls_with_msiexec(fam):
+    """Paragon Photo (an MSI from ARYEZ/Paragon-Photo): per-user and quiet with msiexec; an update is the same command
+    (MSI replaces the older copy by its UpgradeCode); uninstalling is msiexec /x with its ProductCode."""
+    photo = catalog.BY_LETTER["PHOTO"]
+    rel = releases.latest(photo, fam.fetch)
+    assert rel.version == "0.23.1" and rel.installer.endswith("/paragon-photo-0.23.1-windows-x64.msi")
+    row = releases.Row(photo, catalog.installed(photo, fam.reader), rel)
+    assert row.state == "new"
+    releases.install(row, runner=fam.runner, reader=fam.reader, opener=None)
+    assert fam.ran[-1][:2] == ["msiexec", "/i"] and fam.ran[-1][2].endswith(".msi")
+    assert fam.ran[-1][3:] == ["/qn", "/norestart", "MSIINSTALLPERUSER=1"]
+    assert row.installed.version == "0.23.1" and row.installed.extra["product"] == fam.PHOTO_PRODUCT
+    fam.release("Photo", "0.24.0")
+    row = releases.Row(photo, catalog.installed(photo, fam.reader), releases.latest(photo, fam.fetch))
+    assert row.state == "update"
+    releases.install(row, runner=fam.runner, reader=fam.reader)
+    assert row.installed.version == "0.24.0" and fam.ran[-1][:2] == ["msiexec", "/i"]
+    releases.uninstall(row, runner=fam.runner, reader=fam.reader, sleep=lambda s: None)
+    assert fam.ran[-1] == ["msiexec", "/x", fam.PHOTO_PRODUCT, "/qn", "/norestart"]
+    assert catalog.installed(photo, fam.reader) is None
+
+
+def test_msi_entry_found_by_upgrade_code_or_name():
+    """Windows Installer keeps an MSI's products under the UpgradeCode's packed form; the uninstall entry is by
+    ProductCode. Found that way, or by the name it shows when the entry sits somewhere unexpected."""
+    upgrade = family.MSI_APPS["Paragon Photo"][0]
+    assert family.packed(upgrade) == "162655939FBE1B545A897099DC350323" and family.unpacked(family.packed(upgrade)) == upgrade
+    product = "{0A1B2C3D-4E5F-4061-8273-94A5B6C7D8E9}"
+    entry = {"DisplayName": "Paragon Photo", "DisplayVersion": "0.23.1", "InstallLocation": "",
+             "UninstallString": f"MsiExec.exe /X{product}"}
+    keys = {("HKCU", "Software\\Microsoft\\Installer\\UpgradeCodes\\" + family.packed(upgrade)): [family.packed(product)],
+            ("HKCU", "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + product): entry}
+
+    def reader(hive, key, what=None):
+        return keys.get((hive, key))
+    assert family.msi_entry("Paragon Photo", reader) == {"ProductCode": product, **entry}
+    by_name = {("HKLM", "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall"): [product, "Other"],
+               ("HKLM", "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + product): entry}
+    assert family.msi_entry("Paragon Photo", lambda h, k, w=None: by_name.get((h, k)))["ProductCode"] == product
+    assert family.msi_entry("Paragon Photo", lambda *a: None) is None
+    assert family.msi_entry("PR7-Z") is None

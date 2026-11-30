@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0
+
+- **Paragon Photo** (image editor, works like Photoshop) joins the list. It installs with its own Windows Installer
+  package (the `.msi` from its latest release, per user, silently with msiexec) and is found by its permanent
+  UpgradeCode, so updates and Uninstall work as they do for the PR7 apps.
+
 ## 0.14.0
 
 - Three more apps join the list: **PR7-HW** hardware information (works like HWiNFO / CPU-Z), **PR7-BK** backups

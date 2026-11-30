@@ -54,7 +54,8 @@ def latest(app: App, fetch=None) -> Release | None:
         raise UpdateError("GitHub’s answer couldn’t be read.") from e
     if not isinstance(data, dict) or data.get("draft") or data.get("prerelease"):
         return None
-    pattern = re.compile(rf"^{re.escape(app.name)}-Setup-[\w.\-]+\.exe$", re.I)
+    pattern = (re.compile(r"^paragon-photo-[\w.\-]+-windows-x64\.msi$", re.I) if app.kind == "msi"
+               else re.compile(rf"^{re.escape(app.name)}-Setup-[\w.\-]+\.exe$", re.I))
     asset = next((a for a in data.get("assets", []) if pattern.match(a.get("name", ""))), None)
     if asset is None:
         return None
@@ -136,8 +137,13 @@ def install(row: Row, report=lambda stage, done, total: None, cancelled=lambda: 
         if cancelled():
             raise Cancelled()
         report("install", 0, 0)
-        args = [path, *SETUP_SWITCHES, *(row.app.first_args if first else ())]
+        if row.app.kind == "msi":                    # per-user, no questions: MSI replaces an older copy by itself
+            args = ["msiexec", "/i", path, "/qn", "/norestart", "MSIINSTALLPERUSER=1"]
+        else:
+            args = [path, *SETUP_SWITCHES, *(row.app.first_args if first else ())]
         code = _run(args, runner)
+        if code == 3010:                             # msiexec: done, a restart would finish replacing a file in use
+            code = 0
         if code != 0:
             raise UpdateError(f"Its installer stopped with code {code}.")
     finally:

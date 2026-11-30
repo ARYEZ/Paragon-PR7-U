@@ -16,6 +16,10 @@ family look. Windows 10/11 x64 is the target; it runs on Linux for tests. The ow
   `install` (updates.download to a temp folder, then the setup with /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
   /CLOSEAPPLICATIONS plus the app's `first_args` on a first install, then the version re-read), `uninstall` (waits for
   the entry to go: Inno's uninstaller returns before it's done). `PR7U_GITHUB_TOKEN` is for CI only (rate limit).
+- **MSI apps** (Paragon Photo, `ARYEZ/Paragon-Photo`, Rust): `App(kind="msi", title=, repo_name=)`; its AppId is its
+  UpgradeCode in `family.MSI_APPS`; `family.msi_entry` finds the product by the packed UpgradeCode (HKCU / HKLM
+  Installer\UpgradeCodes) -> Uninstall\{ProductCode}; install = `msiexec /i ... /qn MSIINSTALLPERUSER=1` (3010 = done),
+  uninstall = `msiexec /x {ProductCode} /qn`; asset `paragon-photo-*-windows-x64.msi`; icon `icons/apps/photo.png`.
 - PR7-W's "Replace Windows Notepad" task is ticked by default and needs UAC: a first install passes
   `/MERGETASKS=!replacenotepad` (catalog `first_args`), so a batch never stops at a UAC prompt.
 - `pr7u/main_window.py`: one list of `RowWidget`s rebuilt per mode (choose / progress / manage); survey and jobs on

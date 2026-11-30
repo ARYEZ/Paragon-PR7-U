@@ -61,13 +61,22 @@ class Family:
         self.files: dict[str, bytes] = {}
         self.home = "C:\\Users\\me\\AppData\\Local\\Programs"
 
+    PHOTO_PRODUCT = "{0A1B2C3D-4E5F-4061-8273-94A5B6C7D8E9}"      # an MSI's ProductCode (it changes per version)
+
     def release(self, name: str, version: str | None):
         self.latest[name] = version
-        if version:
+        if version and name == "Photo":                 # Paragon Photo: an MSI, from Paragon-Photo
+            self.files[f"/paragon-photo-{version}-windows-x64.msi"] = f"MSI Photo {version}\n".encode() + b"x" * 5000
+        elif version:
             self.files[f"/{name}-Setup-{version}.exe"] = f"SETUP {name} {version}\n".encode() + b"x" * 5000
 
     def install(self, name: str, version: str):
         from pr7u import family
+        if name == "Photo":                             # Windows Installer's entry, found by the UpgradeCode
+            self.registry[family.MSI_APPS["Paragon Photo"][0]] = {
+                "DisplayVersion": version, "InstallLocation": "", "ProductCode": self.PHOTO_PRODUCT,
+                "UninstallString": f"MsiExec.exe /X{self.PHOTO_PRODUCT}"}
+            return
         self.registry[family.APPS[name]] = {"DisplayVersion": version, "InstallLocation": f"{self.home}\\{name}",
                                             "UninstallString": f'"{self.home}\\{name}\\unins000.exe"'}
 
@@ -80,7 +89,7 @@ class Family:
         if not v:
             import urllib.error
             raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
-        asset = f"{name}-Setup-{v}.exe"
+        asset = f"paragon-photo-{v}-windows-x64.msi" if name == "Photo" else f"{name}-Setup-{v}.exe"
         size = len(self.files[f"/{asset}"])
         return json.dumps({"tag_name": f"v{v}", "html_url": f"https://github.com/ARYEZ/Paragon-{name}/releases/v{v}",
                            "draft": False, "prerelease": False, "body": f"## {v}\r\n- Better {name}.",
@@ -95,6 +104,18 @@ class Family:
     def runner(self, args: list[str]) -> int:
         self.ran.append(list(args))
         exe = args[0]
+        if exe == "msiexec":                            # /i FILE: install what the file says; /x CODE: remove it
+            from pr7u import family
+            if args[1] == "/x":
+                if args[2] == self.PHOTO_PRODUCT:
+                    self.registry.pop(family.MSI_APPS["Paragon Photo"][0], None)
+                    return 0
+                return 1605                             # msiexec: "this action is only valid for installed products"
+            _, name, version = Path(args[2]).read_bytes().split(b"\n")[0].decode().split()
+            if name in self.failing:
+                return 1603
+            self.install(name, version)
+            return 0
         if exe.lower().endswith("unins000.exe"):
             from pr7u import family
             name = exe.replace("\\", "/").split("/")[-2]
@@ -118,7 +139,7 @@ def fam(tmp_path):
             body = f.files.get(self.path)
             if body is None:
                 self.send_response(404); self.end_headers(); return
-            name = self.path[1:].split("-Setup-")[0]
+            name = "Photo" if self.path.endswith(".msi") else self.path[1:].split("-Setup-")[0]
             self.send_response(200)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
@@ -133,6 +154,7 @@ def fam(tmp_path):
     state["fam"] = f
     for letter, v in zip(LETTERS, VERSIONS):
         f.release(f"PR7-{letter}", v)
+    f.release("Photo", "0.23.1")
     yield f
     server.shutdown()
 

@@ -19,7 +19,7 @@ SHORTCUT = Path(os.environ["APPDATA"]) / "Microsoft" / "Windows" / "Start Menu" 
 UNINSTALL = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{}_is1"
 OWN_ID = "{12226380-56E6-4D77-8F5C-8052A0AE4183}"
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from pr7u import catalog, family  # noqa: E402
+from pr7u import catalog  # noqa: E402
 
 
 def value(path, name=""):
@@ -63,16 +63,16 @@ def installed():
         if not r.get("latest"):
             print(f"note  {r['app']} has no release yet")
     check(pr7u("--install", "all") == 0, "--install all", p)
+    apps = {a.name: a for a in catalog.APPS}
     for name, version in released.items():
-        key = UNINSTALL.format(family.APPS[name])
-        have = value(key, "DisplayVersion")
-        where = value(key, "InstallLocation") or ""
-        check(have == version, f"{name} installed at {version} ({have})", p)
-        check((Path(where) / f"{name}.exe").is_file(), f"{name}.exe in {where}", p)
+        # catalog.installed reads either kind: Inno's Uninstall\{AppId}_is1, or an MSI by its UpgradeCode (Paragon Photo)
+        inst = catalog.installed(apps[name])
+        check(inst is not None and inst.version == version, f"{name} installed at {version} ({inst and inst.version})", p)
+        check(bool(inst and inst.exe) and Path(inst.exe).is_file(), f"{name}'s program at {inst and inst.exe}", p)
     check(pr7u("--install", "all") == 0, "--install all again (everything up to date: nothing to do)", p)
     check(pr7u("--uninstall", "all") == 0, "--uninstall all", p)
     for name in released:
-        check(value(UNINSTALL.format(family.APPS[name]), "DisplayName") is None, f"{name} uninstalled", p)
+        check(catalog.installed(apps[name]) is None, f"{name} uninstalled", p)
     return p
 
 

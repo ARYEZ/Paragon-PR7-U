@@ -20,22 +20,26 @@ UNINSTALL = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{}_is1"
 
 @dataclass(frozen=True)
 class App:
-    letter: str
+    letter: str                   # the short name PR7-U knows it by (PR7-<letter>; PHOTO for Paragon Photo)
     what: str
     like: str
     first_args: tuple = ()        # extra installer switches for a first install only (see PR7-W)
+    title: str = ""               # a family app not named PR7-<letter> (Paragon Photo)
+    kind: str = "inno"            # its installer: Inno Setup's setup .exe, or "msi"
+    repo_name: str = ""           # its GitHub repository, when not Paragon-PR7-<letter>
 
     @property
     def name(self) -> str:
-        return f"PR7-{self.letter}"
+        return self.title or f"PR7-{self.letter}"
 
     @property
     def repo(self) -> str:
-        return f"ARYEZ/Paragon-PR7-{self.letter}"
+        return f"ARYEZ/{self.repo_name or 'Paragon-PR7-' + self.letter}"
 
     @property
     def appid(self) -> str:
-        return family.APPS[self.name]
+        """Its permanent id: Inno Setup's AppId, or an MSI's UpgradeCode."""
+        return family.MSI_APPS[self.name][0] if self.kind == "msi" else family.APPS[self.name]
 
     @property
     def icon(self) -> str:
@@ -72,6 +76,8 @@ APPS = [
     App("HW", "Hardware information", "HWiNFO / CPU-Z"),
     App("BK", "Backups", "Duplicati"),
     App("TM", "Terminal", "Windows Terminal / PuTTY"),
+    # Rust, a fork of PhotoCraft, with an MSI installer (per-user; a newer one replaces the older by its UpgradeCode)
+    App("PHOTO", "Image editor", "Photoshop", title="Paragon Photo", kind="msi", repo_name="Paragon-Photo"),
 ]
 BY_LETTER = {a.letter: a for a in APPS}
 
@@ -81,8 +87,9 @@ def pick(spec: str) -> list[App]:
     if spec.strip().lower() == "all":
         return list(APPS)
     want = set()
+    spec = spec.upper().replace("PARAGON PHOTO", "PHOTO").replace("PARAGON-PHOTO", "PHOTO")
     for part in spec.replace(" ", ",").split(","):
-        part = part.strip().upper().removeprefix("PR7-")
+        part = part.strip().removeprefix("PR7-")
         if not part:
             continue
         if part not in BY_LETTER:
@@ -100,6 +107,8 @@ class Installed:
 
     @property
     def exe(self) -> str:
+        if self.extra.get("exe"):
+            return self.extra["exe"]
         return os.path.join(self.location, f"{self.extra.get('name', '')}.exe") if self.location else ""
 
 
@@ -121,7 +130,16 @@ def _registry(appid: str) -> dict | None:
 
 
 def installed(app: App, reader=None) -> Installed | None:
-    """What's installed of `app`, or None. `reader(appid)` -> the uninstall entry's values or None."""
+    """What's installed of `app`, or None. `reader(appid)` -> the uninstall entry's values or None (tests); for an
+    MSI app the AppId is its UpgradeCode and the values carry its ProductCode."""
+    if app.kind == "msi":
+        values = reader(app.appid) if reader else family.msi_entry(app.name)
+        if not values:
+            return None
+        exe = family.find(app.name) if reader is None else ""
+        return Installed(values.get("DisplayVersion", "") or "?", values.get("InstallLocation", ""),
+                         values.get("UninstallString", ""),
+                         {"name": app.name, "kind": "msi", "product": values.get("ProductCode", ""), "exe": exe or ""})
     values = (reader or _registry)(app.appid)
     if not values:
         return None
@@ -130,7 +148,12 @@ def installed(app: App, reader=None) -> Installed | None:
 
 
 def uninstall_command(inst: Installed) -> list[str]:
-    """The uninstaller, quiet: Inno Setup's unins000.exe with /VERYSILENT (no questions, no windows)."""
+    """The uninstaller, quiet: Inno Setup's unins000.exe with /VERYSILENT (no questions, no windows); an MSI app:
+    msiexec /x with its product code, /qn."""
+    if inst.extra.get("kind") == "msi":
+        if not inst.extra.get("product"):
+            raise ValueError("Windows has no uninstaller for it.")
+        return ["msiexec", "/x", inst.extra["product"], "/qn", "/norestart"]
     cmd = inst.uninstall.strip()
     if not cmd:
         if not inst.location:
