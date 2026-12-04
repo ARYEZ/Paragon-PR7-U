@@ -12,17 +12,18 @@ def test_first_start_offers_the_whole_family(window, fam):
     window.refresh()
     assert window.mode == "choose" and window.heading.text() == "INSTALL THE FAMILY"
     from conftest import LETTERS, VERSIONS
-    assert window.chosen() == LETTERS + ["PHOTO"]
-    total = sum(len(fam.files[f"/PR7-{x}-Setup-{v}.exe"]) for x, v in zip(LETTERS, VERSIONS))
+    offered = [(x, v) for x, v in zip(LETTERS, VERSIONS) if x != "L"]      # PR7-L is retired: never offered
+    assert window.chosen() == [x for x, _ in offered] + ["PHOTO"] and "L" not in window.widgets
+    total = sum(len(fam.files[f"/PR7-{x}-Setup-{v}.exe"]) for x, v in offered)
     total += len(fam.files["/paragon-photo-0.23.1-windows-x64.msi"])
-    assert window.summary.text() == f"27 apps  ·  {total / 1e6:.1f} MB to download"
-    assert window.buttons["go"].text() == "INSTALL 27 APPS"
+    assert window.summary.text() == f"26 apps  ·  {total / 1e6:.1f} MB to download"
+    assert window.buttons["go"].text() == "INSTALL 26 APPS"
     window.widgets["M"].check.setChecked(False)
-    assert window.buttons["go"].text() == "INSTALL 26 APPS" and "M" not in window.chosen()
+    assert window.buttons["go"].text() == "INSTALL 25 APPS" and "M" not in window.chosen()
     window._button_none()
     assert not window.buttons["go"].isEnabled() and window.summary.text() == "Nothing ticked"
     window._button_all()
-    assert len(window.chosen()) == 27
+    assert len(window.chosen()) == 26
 
 
 def test_install_the_chosen_ones(window, fam):
@@ -32,7 +33,7 @@ def test_install_the_chosen_ones(window, fam):
     window.refresh()
     assert window.mode == "choose"
     assert not window.widgets["E"].check.isChecked() and not window.widgets["Q"].check.isEnabled()
-    for k in ["L", "F", "R", "P", "M", "DU", "CB", "IS", "PM", "SM", "HB", "FS", "AR", "WM", "HX", "DB", "UN", "LN", "HW", "BK", "TM", "H", "PHOTO"]:
+    for k in ["F", "R", "P", "M", "DU", "CB", "IS", "PM", "SM", "HB", "FS", "AR", "WM", "HX", "DB", "UN", "LN", "HW", "BK", "TM", "H", "PHOTO"]:
         window.widgets[k].check.setChecked(False)
     window._button_go()                                   # Z and W
     assert [a[0].rsplit("/", 1)[-1].rsplit("\\", 1)[-1] for a in fam.ran] == ["PR7-Z-Setup-0.4.0.exe",
@@ -41,7 +42,7 @@ def test_install_the_chosen_ones(window, fam):
     assert window.mode == "progress" and not window.running
     w = window.widgets
     assert w["Z"].status.text() == "INSTALLED 0.4.0" and w["W"].status.text() == "INSTALLED 0.3.0"
-    assert w["E"].status.text() == "UP TO DATE" and w["L"].status.text() == "NOT CHOSEN"
+    assert w["E"].status.text() == "UP TO DATE" and w["F"].status.text() == "NOT CHOSEN"
     assert window.summary.text() == "2 of 2 done" and window.buttons["go"].text() == "DONE"
     window._button_go()
     assert window.mode == "manage" and window.widgets["Z"].button.text() == "OPEN"
@@ -50,10 +51,10 @@ def test_install_the_chosen_ones(window, fam):
 def test_one_failure_does_not_stop_the_others(window, fam):
     fam.failing.add("PR7-W")
     window.refresh()
-    window.run_job([("Z", "install"), ("W", "install"), ("L", "install")])
+    window.run_job([("Z", "install"), ("W", "install"), ("F", "install")])
     w = window.widgets
     assert w["W"].status.text() == "FAILED" and "code 5" in w["W"].toolTip()
-    assert w["Z"].status.text() == "INSTALLED 0.4.0" and w["L"].status.text() == "INSTALLED 0.7.0"
+    assert w["Z"].status.text() == "INSTALLED 0.4.0" and w["F"].status.text() == "INSTALLED 0.5.0"
     assert "1 failed" in window.summary.text()
 
 
@@ -76,7 +77,7 @@ def test_manage_view_open_update_uninstall(window, fam):
     assert window.mode == "manage" and window.heading.text() == "YOUR PARAGON APPS"
     w = window.widgets
     assert (w["Z"].button.text(), w["E"].button.text(), w["W"].button.text()) == ("UPDATE", "OPEN", "INSTALL")
-    assert window.summary.text() == "1 update  ·  25 apps not installed"
+    assert window.summary.text() == "1 update  ·  24 apps not installed"
     assert visible(window, "go") and window.buttons["go"].text() == "UPDATE AND INSTALL ALL"
     assert visible(window, "updates") and window.buttons["updates"].text() == "UPDATE ONLY"
     opened = []
@@ -138,7 +139,8 @@ def test_install_and_uninstall_without_a_window(fam):
     fam.install("PR7-E", "1.1.0")
     assert app.headless("install", "all", fam.fetch, None, fam.runner, fam.reader, lines.append) == 0
     assert "PR7-M: no release yet" in lines and "PR7-E: up to date (1.1.0)" in lines and "PR7-Z: installed 0.4.0" in lines
-    assert len(fam.registry) == 26 and "Paragon Photo: installed 0.23.1" in lines
+    assert len(fam.registry) == 25 and "Paragon Photo: installed 0.23.1" in lines
+    assert "PR7-L: retired, not installed (Now PR7-H's TAGS section)" in lines and family.APPS["PR7-L"] not in fam.registry
     lines.clear()
     fam.failing.add("PR7-Q"); fam.release("PR7-Q", "0.2.0")
     assert app.headless("install", "Q", fam.fetch, None, fam.runner, fam.reader, lines.append) == 1
@@ -157,7 +159,7 @@ def test_install_and_update_everything_from_your_apps(window, fam):
     window._button_go()
     ran = [a[0].rsplit("\\", 1)[-1].rsplit("/", 1)[-1] for a in fam.ran]
     assert ran[0] == "PR7-Z-Setup-0.4.0.exe"                                   # the update first
-    assert len(ran) == 26 and not any(r.startswith("PR7-E-") for r in ran)    # then every missing app; E left alone
+    assert len(ran) == 25 and not any(r.startswith("PR7-L-") for r in ran) and not any(r.startswith("PR7-E-") for r in ran)    # then every missing app; E left alone
     assert "msiexec" in ran                                                     # Paragon Photo among them
     w_args = next(a for a in fam.ran if "PR7-W-Setup" in a[0])
     assert "/MERGETASKS=!replacenotepad" in w_args                              # first installs keep their switches
@@ -172,3 +174,21 @@ def test_install_all_when_nothing_needs_updating(window, fam):
     window.start = "done"
     window.refresh()
     assert window.mode == "manage" and window.buttons["go"].text() == "INSTALL ALL" and not visible(window, "updates")
+
+
+def test_a_retired_app_is_kept_up_to_date_and_removable_where_installed(window, fam):
+    """PR7-L (retired: now PR7-H's TAGS section) isn't offered, but an installed one still gets its last release (the
+    farewell, which offers to uninstall it) and can be removed from here."""
+    fam.install("PR7-L", "0.9.4")
+    fam.release("PR7-L", "0.10.0")
+    window.start = "manage"
+    window.refresh()
+    w = window.widgets["L"]
+    assert w.row.state == "update" and w.button.text() == "UPDATE"
+    assert any(lab.text() == "RETIRED  ·  Now PR7-H's TAGS section" for lab in w.findChildren(type(window.heading)))
+    assert "L" in window.waiting()[0]                                  # UPDATE ALL brings the farewell
+    lines = []
+    assert app.headless("uninstall", "L", fam.fetch, None, fam.runner, fam.reader, lines.append) == 0
+    assert lines == ["PR7-L: uninstalled"]
+    window.refresh()
+    assert "L" not in window.widgets and "L" not in window.waiting()[1]   # gone, and not offered again

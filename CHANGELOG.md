@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.17.0
+
+- **PR7-L is retired**: PR7-H (0.8.0 and later) took in all of PR7-L as its TAGS section. PR7-U no longer offers
+  PR7-L for new installs, and INSTALL ALL / `--install all` leave it out.
+- Where PR7-L is installed, it is still listed (marked RETIRED) so it can be updated to its last release, which offers
+  to open PR7-H and uninstall PR7-L, or be removed from here.
+
 ## 0.16.0
 
 - **PR7-H**, the batch renamer and media manager (renames like Advanced Renamer; movie, TV and music libraries,

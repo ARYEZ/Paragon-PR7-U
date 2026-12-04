@@ -82,7 +82,7 @@ def listen(window):
 def listing(out: str, fetch=None, reader=None) -> int:
     from . import releases
     rows = releases.survey(fetch=fetch, reader=reader)
-    data = [{"app": r.app.name, "state": r.state, "installed": r.installed.version if r.installed else None,
+    data = [{"app": r.app.name, "state": r.state, "retired": r.app.retired, "installed": r.installed.version if r.installed else None,
              "latest": r.release.version if r.release else None, "size": r.release.size if r.release else 0,
              "error": r.error} for r in rows]
     with open(out, "w", encoding="utf-8") as fh:
@@ -109,6 +109,8 @@ def headless(action: str, spec: str, fetch=None, opener=None, runner=None, reade
                     continue
                 releases.uninstall(r, runner=runner, reader=reader)
                 say(f"{r.app.name}: uninstalled")
+            elif r.state == "retired":
+                say(f"{r.app.name}: retired, not installed ({r.app.retired})")
             elif r.state == "error":
                 raise UpdateError(r.error)
             elif r.state == "unreleased":

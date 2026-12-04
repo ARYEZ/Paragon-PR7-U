@@ -64,6 +64,9 @@ def installed():
             print(f"note  {r['app']} has no release yet")
     check(pr7u("--install", "all") == 0, "--install all", p)
     apps = {a.name: a for a in catalog.APPS}
+    for name in [n for n in released if apps[n].retired]:
+        check(catalog.installed(apps[name]) is None, f"{name} is retired: --install all leaves it out", p)
+        released.pop(name)
     for name, version in released.items():
         # catalog.installed reads either kind: Inno's Uninstall\{AppId}_is1, or an MSI by its UpgradeCode (Paragon Photo)
         inst = catalog.installed(apps[name])

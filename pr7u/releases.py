@@ -74,7 +74,10 @@ class Row:
 
     @property
     def state(self) -> str:
-        """new | update | current | unreleased (nothing to install yet) | error (GitHub couldn't be asked)."""
+        """new | update | current | unreleased (nothing to install yet) | error (GitHub couldn't be asked) | retired
+        (a retired app that isn't installed: never offered; installed, it updates and uninstalls as any other)."""
+        if self.app.retired and self.installed is None:
+            return "retired"
         if self.error:
             return "error"
         if self.release is None:

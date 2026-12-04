@@ -27,6 +27,9 @@ class App:
     title: str = ""               # a family app not named PR7-<letter> (Paragon Photo)
     kind: str = "inno"            # its installer: Inno Setup's setup .exe, or "msi"
     repo_name: str = ""           # its GitHub repository, when not Paragon-PR7-<letter>
+    # A retired app (its work moved to another family app): not offered for new installs, but where it's installed
+    # PR7-U still updates it (its last release says where to go) and removes it. The text says where it went.
+    retired: str = ""
 
     @property
     def name(self) -> str:
@@ -51,7 +54,8 @@ APPS = [
     # Its "Replace Windows Notepad" task is ticked by default and asks for administrator permission: a first install
     # from PR7-U leaves it out, so a batch of installs never stops at a UAC prompt (PR7-W's Settings turn it on).
     App("W", "Text editor", "Notepad2", ("/MERGETASKS=!replacenotepad",)),
-    App("L", "Tag editor", "Mp3tag"),
+    # Retired: PR7-H 0.8 took in all of PR7-L as its TAGS section. PR7-L 0.10.0 says so and offers to uninstall.
+    App("L", "Tag editor", "Mp3tag", retired="Now PR7-H's TAGS section"),
     App("F", "File transfer", "FileZilla"),
     App("E", "File manager", "GNOME Files"),
     App("R", "PDF reader", "SumatraPDF"),
@@ -84,7 +88,8 @@ BY_LETTER = {a.letter: a for a in APPS}
 
 
 def pick(spec: str) -> list[App]:
-    """ "all" or letters / names ("Z,W", "pr7-q") -> apps in catalogue order; unknown ones raise ValueError."""
+    """ "all" or letters / names ("Z,W", "pr7-q") -> apps in catalogue order; unknown ones raise ValueError. "all"
+    includes retired apps: what's done with them depends on whether they're installed (`releases.Row.state`)."""
     if spec.strip().lower() == "all":
         return list(APPS)
     want = set()

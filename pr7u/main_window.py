@@ -64,7 +64,8 @@ class Pill(QLabel):
 
 
 PILLS = {"new": ("NEW", True), "update": ("UPDATE", True), "current": ("UP TO DATE", False),
-         "unreleased": ("NO RELEASE YET", False), "error": ("GITHUB UNREACHABLE", False)}
+         "unreleased": ("NO RELEASE YET", False), "error": ("GITHUB UNREACHABLE", False),
+         "retired": ("RETIRED", False)}
 
 
 class RowWidget(QFrame):
@@ -92,7 +93,8 @@ class RowWidget(QFrame):
         names = QVBoxLayout(); names.setSpacing(2)
         names.addStretch(1)
         names.addWidget(_label(row.app.name, size=15, bold=True))
-        names.addWidget(_label(f"{row.app.what}  ·  works like {row.app.like}", "dim", 12))
+        names.addWidget(_label(f"RETIRED  ·  {row.app.retired}" if row.app.retired else
+                               f"{row.app.what}  ·  works like {row.app.like}", "dim", 12))
         names.addStretch(1)
         h.addLayout(names, 1)
         self.status = _label("", "dim", 11)
@@ -291,7 +293,8 @@ class MainWindow(QMainWindow):
         holder = QWidget(); holder.setObjectName("rows")
         v = QVBoxLayout(holder); v.setContentsMargins(0, 0, 0, 0); v.setSpacing(0)
         self.widgets = {}
-        for i, r in enumerate(self.rows):
+        shown = [r for r in self.rows if r.state != "retired"]     # a retired app only while it's installed
+        for i, r in enumerate(shown):
             w = RowWidget(self, r, mode, i % 2 == 1)
             self.widgets[r.app.letter] = w
             v.addWidget(w)

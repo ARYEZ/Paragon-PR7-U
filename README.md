@@ -9,7 +9,7 @@ own latest GitHub release, in the family look. Python and PySide6.
 |---|---|---|
 | PR7-Z | Archive manager | 7-Zip |
 | PR7-W | Text editor | Notepad2 |
-| PR7-L | Tag editor | Mp3tag |
+| ~~PR7-L~~ | Retired: now PR7-H's TAGS section (still updated and removable where installed) | Mp3tag |
 | PR7-F | File transfer | FileZilla |
 | PR7-E | File manager | GNOME Files |
 | PR7-R | PDF reader | SumatraPDF |

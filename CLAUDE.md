@@ -9,7 +9,9 @@ family look. Windows 10/11 x64 is the target; it runs on Linux for tests. The ow
 
 - `pr7u/catalog.py` (no Qt): `APPS` (letter, what it is, works like; repo and AppId derived, AppIds from `family.py`),
   `pick("all"|"Z,W")`, `installed(app, reader)` from HKCU `Uninstall\{AppId}_is1` (DisplayVersion, InstallLocation,
-  UninstallString), `uninstall_command` (unins000.exe /VERYSILENT ...). A new family app: add it to `family.APPS`, to
+  UninstallString), `uninstall_command` (unins000.exe /VERYSILENT ...). `App.retired` (PR7-L: now PR7-H's TAGS):
+  `Row.state` "retired" while it isn't installed, so it's never offered (choose list, INSTALL ALL, `--install all`);
+  installed, it updates and uninstalls as usual and its row says RETIRED. A new family app: add it to `family.APPS`, to
   `catalog.APPS`, copy its `icons/app.png` to `pr7u/icons/apps/<letter>.png`, and add its AppId to every app's family.py.
 - `pr7u/releases.py` (no Qt): `latest(app, fetch)` (GitHub's releases/latest of the app's repo; 404 = no release; the
   asset `PR7-X-Setup-*.exe`), `Row.state` new / update / current / unreleased / error, `survey` (all apps at once),
