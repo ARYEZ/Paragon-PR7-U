@@ -32,6 +32,7 @@ own latest GitHub release, in the family look. Python and PySide6.
 | PR7-HW | Hardware information | HWiNFO / CPU-Z |
 | PR7-BK | Backups | Duplicati |
 | PR7-TM | Terminal | Windows Terminal / PuTTY |
+| PR7-H | Batch renamer and media manager | Advanced Renamer / tinyMediaManager |
 
 ## How it works
 

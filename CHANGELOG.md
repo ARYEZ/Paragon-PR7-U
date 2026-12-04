@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.0
+
+- **PR7-H**, the batch renamer and media manager (renames like Advanced Renamer; movie, TV and music libraries,
+  TMDB scraping and Kodi NFOs like tinyMediaManager; the Harvester for yt-dlp downloads), joins the list.
+
 ## 0.15.0
 
 - **Paragon Photo** (image editor, works like Photoshop) joins the list. It installs with its own Windows Installer
