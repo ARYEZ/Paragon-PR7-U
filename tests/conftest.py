@@ -58,6 +58,7 @@ class Family:
         self.broken: set[str] = set()                 # apps whose GitHub answer fails
         self.failing: set[str] = set()                # apps whose installer fails
         self.short: set[str] = set()                  # apps whose download stops early
+        self.rate_limited = False                     # GitHub's API says "rate limit": only the web pages answer
         self.files: dict[str, bytes] = {}
         self.home = "C:\\Users\\me\\AppData\\Local\\Programs"
 
@@ -82,21 +83,38 @@ class Family:
 
     # ------------------------------------------------ what PR7-U is handed
     def fetch(self, url: str) -> bytes:
-        name = url.split("/repos/ARYEZ/Paragon-")[1].split("/")[0]
+        """GitHub's API, and its web pages (`updates.from_web`): the latest-release page, the tag's files list and
+        its CHANGELOG.md."""
+        import re
+        import urllib.error
+        name = re.search(r"ARYEZ/Paragon-([^/]+)/", url).group(1)
         if name in self.broken:
             raise OSError("network down")
         v = self.latest.get(name)
-        if not v:
-            import urllib.error
-            raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
         asset = f"paragon-photo-{v}-windows-x64.msi" if name == "Photo" else f"{name}-Setup-{v}.exe"
-        size = len(self.files[f"/{asset}"])
-        return json.dumps({"tag_name": f"v{v}", "html_url": f"https://github.com/ARYEZ/Paragon-{name}/releases/v{v}",
-                           "draft": False, "prerelease": False, "body": f"## {v}\r\n- Better {name}.",
-                           "assets": [{"name": f"{name}-v{v}-windows-x64.zip", "size": 1,
-                                       "browser_download_url": f"{self.base}/zip"},
-                                      {"name": asset, "size": size,
-                                       "browser_download_url": f"{self.base}/{asset}"}]}).encode()
+        if url.startswith("https://api.github.com/"):
+            if self.rate_limited:
+                raise urllib.error.HTTPError(url, 403, "rate limit exceeded", {}, None)
+            if not v:
+                raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+            size = len(self.files[f"/{asset}"])
+            return json.dumps({"tag_name": f"v{v}",
+                               "html_url": f"https://github.com/ARYEZ/Paragon-{name}/releases/v{v}",
+                               "draft": False, "prerelease": False, "body": f"## {v}\r\n- Better {name}.",
+                               "assets": [{"name": f"{name}-v{v}-windows-x64.zip", "size": 1,
+                                           "browser_download_url": f"{self.base}/zip"},
+                                          {"name": asset, "size": size,
+                                           "browser_download_url": f"{self.base}/{asset}"}]}).encode()
+        if url.endswith("/releases/latest"):          # no release: GitHub shows the releases list instead
+            where = f"/releases/tag/v{v}" if v else "/releases"
+            return f'<meta property="og:url" content="/ARYEZ/Paragon-{name}{where}" />'.encode()
+        if "/releases/expanded_assets/" in url and v:
+            where = f"{self.base}/releases/download/v{v}"
+            return (f'<a href="{where}/{name}-v{v}-windows-x64.zip">zip</a>'
+                    f'<a href="{where}/{asset}">{asset}</a>').encode()
+        if url.endswith("/CHANGELOG.md") and v:
+            return f"# Changelog\n\n## {v}\n\n- Better {name}.\n".encode()
+        raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
 
     def reader(self, appid: str):
         return self.registry.get(appid)
@@ -136,10 +154,11 @@ def fam(tmp_path):
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             f = state["fam"]
-            body = f.files.get(self.path)
+            path = "/" + self.path.rsplit("/", 1)[-1]      # "/releases/download/<tag>/<file>" as on GitHub, too
+            body = f.files.get(path)
             if body is None:
                 self.send_response(404); self.end_headers(); return
-            name = "Photo" if self.path.endswith(".msi") else self.path[1:].split("-Setup-")[0]
+            name = "Photo" if path.endswith(".msi") else path[1:].split("-Setup-")[0]
             self.send_response(200)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()

@@ -1,7 +1,9 @@
 """Each family app's latest release on GitHub, and installing / updating / removing it (no Qt).
 
 The newest version comes from GitHub's public "latest release" address of the app's own repository, the same one
-the app's own Check for Updates reads (updates.py), so PR7-U and the app always agree. Nothing about the user is
+the app's own Check for Updates reads (updates.find_latest), so PR7-U and the app always agree. GitHub's API answers
+60 requests an hour per internet address and a survey asks for every app at once: once it says "rate limit", the
+releases are read from GitHub's web pages instead (updates.from_web), which that limit doesn't cover. Nothing about the user is
 sent: the request names only PR7-U. The app's own installer (PR7-X-Setup-<version>.exe) is downloaded to a
 temporary folder (".part" until whole) and run with /VERYSILENT, so the app installs exactly as it does by hand:
 its Explorer menu, Open with and other ticked tasks; an update keeps the choices made before (UsePreviousTasks).
@@ -10,7 +12,6 @@ its Explorer menu, Open with and other ticked tasks; an update keeps the choices
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import shutil
@@ -26,42 +27,29 @@ from . import catalog, updates
 from .catalog import App, Installed
 from .updates import Release, UpdateError, is_newer
 
-API = "https://api.github.com/repos/{}/releases/latest"
 SETUP_SWITCHES = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS"]
 
 
 def _fetch(url: str, timeout: float = 15) -> bytes:
     headers = {"User-Agent": "Paragon-PR7-U", "Accept": "application/vnd.github+json"}
     # CI only: GitHub allows 60 unauthenticated API requests an hour per address, and CI runners share addresses.
-    # The workflow passes its own token here; on people's computers this is never set.
+    # The workflow passes its own token here (to the API only); on people's computers this is never set.
     token = os.environ.get("PR7U_GITHUB_TOKEN")
-    if token:
+    if token and url.startswith("https://api.github.com/"):
         headers["Authorization"] = f"Bearer {token}"
     req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 - a fixed https address
         return r.read()
 
 
+def installer_pattern(app: App) -> re.Pattern:
+    return (re.compile(r"^paragon-photo-[\w.\-]+-windows-x64\.msi$", re.I) if app.kind == "msi"
+            else re.compile(rf"^{re.escape(app.name)}-Setup-[\w.\-]+\.exe$", re.I))
+
+
 def latest(app: App, fetch=None) -> Release | None:
     """The app's newest published release with its installer, or None when it has none yet."""
-    try:
-        data = json.loads((fetch or _fetch)(API.format(app.repo)))
-    except OSError as e:
-        if getattr(e, "code", None) == 404:      # a repository with no releases answers 404
-            return None
-        raise UpdateError(f"GitHub couldn’t be reached ({getattr(e, 'reason', e)}).") from e
-    except ValueError as e:
-        raise UpdateError("GitHub’s answer couldn’t be read.") from e
-    if not isinstance(data, dict) or data.get("draft") or data.get("prerelease"):
-        return None
-    pattern = (re.compile(r"^paragon-photo-[\w.\-]+-windows-x64\.msi$", re.I) if app.kind == "msi"
-               else re.compile(rf"^{re.escape(app.name)}-Setup-[\w.\-]+\.exe$", re.I))
-    asset = next((a for a in data.get("assets", []) if pattern.match(a.get("name", ""))), None)
-    if asset is None:
-        return None
-    return Release(data.get("tag_name", "").lstrip("vV"), data.get("html_url", f"https://github.com/{app.repo}"),
-                   asset.get("browser_download_url", ""), int(asset.get("size") or 0),
-                   (data.get("body") or "").replace("\r\n", "\n").strip())
+    return updates.find_latest(app.repo, installer_pattern(app), fetch or _fetch)
 
 
 @dataclass

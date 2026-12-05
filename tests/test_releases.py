@@ -32,6 +32,42 @@ def test_latest_release_reads_githubs_answer(fam):
         releases.latest(catalog.BY_LETTER["W"], fam.fetch)
 
 
+def test_a_rate_limited_api_falls_back_to_the_web_pages(fam, monkeypatch, tmp_path):
+    """GitHub's API answers 60 requests an hour per address; a survey asks for every app. Once it says "rate limit"
+    the web pages stand in (and the API isn't asked again until it resets), so the list still shows updates."""
+    from pr7u import updates
+    monkeypatch.setattr(updates, "_api_rests_until", 0.0)
+    fam.rate_limited = True
+    fam.install("PR7-Z", "0.3.0")
+    fam.release("PR7-Q", None)
+    rows = {r.app.letter: r for r in releases.survey(fetch=fam.fetch, reader=fam.reader)}
+    assert rows["Z"].state == "update" and rows["Z"].release.version == "0.4.0" and not rows["Z"].error
+    assert rows["Z"].release.notes == "- Better PR7-Z." and rows["Q"].state == "unreleased"
+    assert updates.api_resting()
+    releases.install(rows["Z"], folder=str(tmp_path / "dl"), runner=fam.runner, reader=fam.reader)
+    assert rows["Z"].installed.version == "0.4.0"       # no size on the pages: the download's own length is checked
+
+
+def test_the_ci_token_goes_to_the_api_only(monkeypatch):
+    seen = []
+
+    class Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return b""
+    monkeypatch.setenv("PR7U_GITHUB_TOKEN", "t")
+    monkeypatch.setattr(releases.urllib.request, "urlopen",
+                        lambda req, timeout: seen.append((req.full_url, req.get_header("Authorization"))) or Resp())
+    releases._fetch("https://api.github.com/repos/ARYEZ/Paragon-PR7-Z/releases/latest")
+    releases._fetch("https://github.com/ARYEZ/Paragon-PR7-Z/releases/latest")
+    assert seen[0][1] == "Bearer t" and seen[1][1] is None
+
+
 def test_survey_states(fam):
     fam.install("PR7-Z", "0.3.0")       # older
     fam.install("PR7-E", "1.1.0")       # current
