@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.2
+
+- **The header shows the PR7-U mark alone**, at the left where the word PARAGON was: PARAGON is off every family app's header (the owner's choice). The window's title, the installer and the app's name are unchanged.
+
 ## 0.18.1
 
 - **The list shows updates when GitHub is asked too often.** GitHub answers its update address only 60 times an hour per internet connection; PR7-U asks once for every app, so a couple of CHECK NOWs (with the apps' own checks) used that up and the list showed "GitHub couldn’t be reached (rate limit exceeded)". Once GitHub says no, each app's newest release is read from GitHub's web pages instead, which that limit doesn't cover, and the API isn't asked again until it resets. PR7-U's own Check for Updates does the same.
