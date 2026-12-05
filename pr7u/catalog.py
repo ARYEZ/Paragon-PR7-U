@@ -81,6 +81,7 @@ APPS = [
     App("BK", "Backups", "Duplicati"),
     App("TM", "Terminal", "Windows Terminal / PuTTY"),
     App("H", "Batch renamer and media manager", "Advanced Renamer / tinyMediaManager"),
+    App("VE", "Video editor", "DaVinci Resolve"),
     # Rust, a fork of PhotoCraft, with an MSI installer (per-user; a newer one replaces the older by its UpgradeCode)
     App("PHOTO", "Image editor", "Photoshop", title="Paragon Photo", kind="msi", repo_name="Paragon-Photo"),
 ]

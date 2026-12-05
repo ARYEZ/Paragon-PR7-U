@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.0
+
+- **PR7-VE**, the video editor (works like DaVinci Resolve: an EDIT page with media pool, timeline, cuts and
+  dissolves, and a DELIVER page with presets and a render queue), joins the list.
+
 ## 0.17.0
 
 - **PR7-L is retired**: PR7-H (0.8.0 and later) took in all of PR7-L as its TAGS section. PR7-U no longer offers

@@ -33,6 +33,7 @@ own latest GitHub release, in the family look. Python and PySide6.
 | PR7-BK | Backups | Duplicati |
 | PR7-TM | Terminal | Windows Terminal / PuTTY |
 | PR7-H | Batch renamer and media manager | Advanced Renamer / tinyMediaManager |
+| PR7-VE | Video editor | DaVinci Resolve |
 
 ## How it works
 

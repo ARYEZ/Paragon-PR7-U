@@ -16,14 +16,14 @@ def test_first_start_offers_the_whole_family(window, fam):
     assert window.chosen() == [x for x, _ in offered] + ["PHOTO"] and "L" not in window.widgets
     total = sum(len(fam.files[f"/PR7-{x}-Setup-{v}.exe"]) for x, v in offered)
     total += len(fam.files["/paragon-photo-0.23.1-windows-x64.msi"])
-    assert window.summary.text() == f"26 apps  ·  {total / 1e6:.1f} MB to download"
-    assert window.buttons["go"].text() == "INSTALL 26 APPS"
+    assert window.summary.text() == f"27 apps  ·  {total / 1e6:.1f} MB to download"
+    assert window.buttons["go"].text() == "INSTALL 27 APPS"
     window.widgets["M"].check.setChecked(False)
-    assert window.buttons["go"].text() == "INSTALL 25 APPS" and "M" not in window.chosen()
+    assert window.buttons["go"].text() == "INSTALL 26 APPS" and "M" not in window.chosen()
     window._button_none()
     assert not window.buttons["go"].isEnabled() and window.summary.text() == "Nothing ticked"
     window._button_all()
-    assert len(window.chosen()) == 26
+    assert len(window.chosen()) == 27
 
 
 def test_install_the_chosen_ones(window, fam):
@@ -33,7 +33,7 @@ def test_install_the_chosen_ones(window, fam):
     window.refresh()
     assert window.mode == "choose"
     assert not window.widgets["E"].check.isChecked() and not window.widgets["Q"].check.isEnabled()
-    for k in ["F", "R", "P", "M", "DU", "CB", "IS", "PM", "SM", "HB", "FS", "AR", "WM", "HX", "DB", "UN", "LN", "HW", "BK", "TM", "H", "PHOTO"]:
+    for k in ["F", "R", "P", "M", "DU", "CB", "IS", "PM", "SM", "HB", "FS", "AR", "WM", "HX", "DB", "UN", "LN", "HW", "BK", "TM", "H", "VE", "PHOTO"]:
         window.widgets[k].check.setChecked(False)
     window._button_go()                                   # Z and W
     assert [a[0].rsplit("/", 1)[-1].rsplit("\\", 1)[-1] for a in fam.ran] == ["PR7-Z-Setup-0.4.0.exe",
@@ -77,7 +77,7 @@ def test_manage_view_open_update_uninstall(window, fam):
     assert window.mode == "manage" and window.heading.text() == "YOUR PARAGON APPS"
     w = window.widgets
     assert (w["Z"].button.text(), w["E"].button.text(), w["W"].button.text()) == ("UPDATE", "OPEN", "INSTALL")
-    assert window.summary.text() == "1 update  ·  24 apps not installed"
+    assert window.summary.text() == "1 update  ·  25 apps not installed"
     assert visible(window, "go") and window.buttons["go"].text() == "UPDATE AND INSTALL ALL"
     assert visible(window, "updates") and window.buttons["updates"].text() == "UPDATE ONLY"
     opened = []
@@ -130,7 +130,7 @@ def test_listing(fam, tmp_path):
     assert app.listing(str(out), fam.fetch, fam.reader) == 0
     got = {d["app"]: d for d in json.loads(out.read_text())}
     assert got["PR7-Z"]["state"] == "update" and got["PR7-Z"]["installed"] == "0.3.0" and got["PR7-Z"]["latest"] == "0.4.0"
-    assert len(got) == 27 and got["PR7-W"]["installed"] is None and got["Paragon Photo"]["latest"] == "0.23.1"
+    assert len(got) == 28 and got["PR7-W"]["installed"] is None and got["Paragon Photo"]["latest"] == "0.23.1"
 
 
 def test_install_and_uninstall_without_a_window(fam):
@@ -139,7 +139,7 @@ def test_install_and_uninstall_without_a_window(fam):
     fam.install("PR7-E", "1.1.0")
     assert app.headless("install", "all", fam.fetch, None, fam.runner, fam.reader, lines.append) == 0
     assert "PR7-M: no release yet" in lines and "PR7-E: up to date (1.1.0)" in lines and "PR7-Z: installed 0.4.0" in lines
-    assert len(fam.registry) == 25 and "Paragon Photo: installed 0.23.1" in lines
+    assert len(fam.registry) == 26 and "Paragon Photo: installed 0.23.1" in lines
     assert "PR7-L: retired, not installed (Now PR7-H's TAGS section)" in lines and family.APPS["PR7-L"] not in fam.registry
     lines.clear()
     fam.failing.add("PR7-Q"); fam.release("PR7-Q", "0.2.0")
@@ -159,7 +159,7 @@ def test_install_and_update_everything_from_your_apps(window, fam):
     window._button_go()
     ran = [a[0].rsplit("\\", 1)[-1].rsplit("/", 1)[-1] for a in fam.ran]
     assert ran[0] == "PR7-Z-Setup-0.4.0.exe"                                   # the update first
-    assert len(ran) == 25 and not any(r.startswith("PR7-L-") for r in ran) and not any(r.startswith("PR7-E-") for r in ran)    # then every missing app; E left alone
+    assert len(ran) == 26 and not any(r.startswith("PR7-L-") for r in ran) and not any(r.startswith("PR7-E-") for r in ran)    # then every missing app; E left alone
     assert "msiexec" in ran                                                     # Paragon Photo among them
     w_args = next(a for a in fam.ran if "PR7-W-Setup" in a[0])
     assert "/MERGETASKS=!replacenotepad" in w_args                              # first installs keep their switches
