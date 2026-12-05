@@ -27,7 +27,9 @@ family look. Windows 10/11 x64 is the target; it runs on Linux for tests. The ow
 - `pr7u/main_window.py`: one list of `RowWidget`s rebuilt per mode (choose / progress / manage); survey and jobs on
   worker threads, news through `_Bridge` queued signals; `sync = True` runs them inline (tests); `answers` for every
   question (`_ask`, `_say`, launch, url, menu). `app.py`: one window per user (QLocalSocket hand-off, PR7-R's Windows
-  fix), `--choose`, `--install/--uninstall SPEC`, `--list OUT.json`; `_stdout` gives the windowed exe a stdout.
+  fix), `--choose`, `--install/--uninstall SPEC`, `--list OUT.json`; `_stdout` gives the windowed exe a stdout;
+  `installed_elsewhere` / `offer_installed`: a frozen copy that isn't the installed one, with a newer one installed,
+  offers to open that (a pin to the release zip's old copy).
 - Installer `installer/pr7u.iss` (per user, AppId {12226380-56E6-4D77-8F5C-8052A0AE4183} permanent); the finish page runs
   `--choose`. CI installs it, `tools/verify_install.py installed` uses the installed PR7-U for real: --list, --install
   all (each app at its latest release), --uninstall all; then uninstalls PR7-U, `... uninstalled`.

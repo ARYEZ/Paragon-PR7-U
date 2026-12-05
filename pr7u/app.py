@@ -79,6 +79,47 @@ def listen(window):
     return server
 
 
+def installed_elsewhere(exe: str | None = None, reader=None) -> tuple[str, str] | None:
+    """(version, exe) of the installed PR7-U when this is another, older copy of it, else None.
+
+    The release zip runs from wherever it was unpacked (Downloads ...). Its update check installs the new version
+    into the installed copy (%LOCALAPPDATA%\\Programs\\PR7-U) and starts that one, but a taskbar pin to the zip's
+    PR7-U.exe keeps opening the old copy, which looks like PR7-U going back to its old version after closing."""
+    from . import __version__, catalog, family, updates
+    if exe is None:
+        if not getattr(sys, "frozen", False):
+            return None                                   # from source (tests, development): nothing to compare
+        exe = sys.executable
+    values = (reader or catalog._registry)(family.APPS["PR7-U"])
+    if not values or not values.get("InstallLocation"):
+        return None
+    there = os.path.join(values["InstallLocation"], "PR7-U.exe")
+    same = os.path.normcase(os.path.abspath(os.path.dirname(exe))) == \
+        os.path.normcase(os.path.abspath(values["InstallLocation"]))
+    version = values.get("DisplayVersion", "")
+    if same or not os.path.isfile(there) or not updates.is_newer(version, __version__):
+        return None
+    return version, there
+
+
+def offer_installed(found: tuple[str, str], ask=None, start=None) -> bool:
+    """Say this copy is old and open the installed one instead if wanted; True when it was started."""
+    from . import __version__
+    version, there = found
+    text = (f"This PR7-U is an old copy ({__version__}) in\n{os.path.dirname(os.path.abspath(sys.executable))}.\n\n"
+            f"The installed PR7-U is {version}, in\n{os.path.dirname(there)}\n— that's the one updates go to.\n\n"
+            "Open the installed PR7-U instead? (If you opened this one from a taskbar pin or a shortcut, pin the "
+            "installed one from the Start menu instead, and delete this copy.)")
+    if ask is None:
+        from PySide6.QtWidgets import QMessageBox
+        ask = lambda: QMessageBox.question(None, "PR7-U", text) == QMessageBox.StandardButton.Yes  # noqa: E731
+    if not ask():
+        return False
+    import subprocess
+    (start or (lambda cmd: subprocess.Popen(cmd, close_fds=True)))([there])
+    return True
+
+
 def listing(out: str, fetch=None, reader=None) -> int:
     from . import releases
     rows = releases.survey(fetch=fetch, reader=reader)
@@ -167,6 +208,9 @@ def main(argv: list[str] | None = None) -> int:
     app.setApplicationName("PR7-U")
     view = "choose" if "--choose" in argv else "auto"
     if hand_over(view):
+        return 0
+    found = installed_elsewhere()
+    if found is not None and offer_installed(found):
         return 0
     from . import finish
     theme.set_finish(finish.start(settings.get("finish", "obsidian")))

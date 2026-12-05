@@ -3,6 +3,10 @@
 ## 0.18.2
 
 - **The header shows the PR7-U mark alone**, at the left where the word PARAGON was: PARAGON is off every family app's header (the owner's choice). The window's title, the installer and the app's name are unchanged.
+- **An old copy says so.** Started from somewhere other than where PR7-U is installed (the release zip unpacked in
+  Downloads, say, opened from a taskbar pin) while the installed PR7-U is newer, PR7-U says which copy this is and
+  offers to open the installed one. Updates always go to the installed PR7-U, so a pin to an old unpacked copy kept
+  bringing back its old version after every update.
 
 ## 0.18.1
 
