@@ -1,3 +1,3 @@
 """Paragon PR7-U: installs and updates the whole Paragon PR7 family."""
 
-__version__ = "0.18.2"
+__version__ = "0.19.0"

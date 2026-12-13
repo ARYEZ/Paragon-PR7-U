@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.19.0
+
+- **PR7-FL**, the image flasher (works like balenaEtcher: writes disk images, also packed or from a URL, to
+  several USB drives and SD cards at once and verifies them; clones drives), joins the list.
+
 ## 0.18.2
 
 - **The header shows the PR7-U mark alone**, at the left where the word PARAGON was: PARAGON is off every family app's header (the owner's choice). The window's title, the installer and the app's name are unchanged.
