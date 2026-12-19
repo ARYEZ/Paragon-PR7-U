@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.1
+
+- **The apps are listed in alphabetical order** (PR7-AR, PR7-BK ... PR7-WM, PR7-Z), not the order they joined the
+  family; Paragon Photo, not a PR7 app, stays last. Installs and updates run in the same order (updates first, as
+  before).
+
 ## 0.19.0
 
 - **PR7-FL**, the image flasher (works like balenaEtcher: writes disk images, also packed or from a URL, to

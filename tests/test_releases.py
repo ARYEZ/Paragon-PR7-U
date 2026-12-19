@@ -8,13 +8,13 @@ from pr7u.updates import UpdateError
 
 def test_the_catalog_is_the_whole_family():
     from conftest import LETTERS
-    assert [a.name for a in catalog.APPS] == [f"PR7-{x}" for x in LETTERS] + ["Paragon Photo"]
+    assert [a.name for a in catalog.APPS] == [f"PR7-{x}" for x in sorted(LETTERS)] + ["Paragon Photo"]   # A to Z
     assert len({a.appid for a in catalog.APPS}) == 29 and family.APPS["PR7-U"] not in {a.appid for a in catalog.APPS}
     for a in catalog.APPS:
         assert Path(a.icon).is_file()
         assert a.repo == ("ARYEZ/Paragon-Photo" if a.kind == "msi" else f"ARYEZ/Paragon-{a.name}")
     assert catalog.BY_LETTER["PHOTO"].appid == "{39556261-EBF9-45B1-A598-0799CD533032}"   # its MSI UpgradeCode
-    assert [a.letter for a in catalog.pick("q, PR7-z")] == ["Z", "Q"]       # catalogue order
+    assert [a.letter for a in catalog.pick("q, PR7-z")] == ["Q", "Z"]       # catalogue (alphabetical) order
     assert len(catalog.pick("all")) == 29 and [a.name for a in catalog.pick("du")] == ["PR7-DU"]
     assert [a.name for a in catalog.pick("photo")] == [a.name for a in catalog.pick("Paragon Photo")] == ["Paragon Photo"]
     with pytest.raises(ValueError):

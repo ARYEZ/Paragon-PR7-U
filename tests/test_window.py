@@ -13,7 +13,7 @@ def test_first_start_offers_the_whole_family(window, fam):
     assert window.mode == "choose" and window.heading.text() == "INSTALL THE FAMILY"
     from conftest import LETTERS, VERSIONS
     offered = [(x, v) for x, v in zip(LETTERS, VERSIONS) if x != "L"]      # PR7-L is retired: never offered
-    assert window.chosen() == [x for x, _ in offered] + ["PHOTO"] and "L" not in window.widgets
+    assert window.chosen() == sorted(x for x, _ in offered) + ["PHOTO"] and "L" not in window.widgets
     total = sum(len(fam.files[f"/PR7-{x}-Setup-{v}.exe"]) for x, v in offered)
     total += len(fam.files["/paragon-photo-0.23.1-windows-x64.msi"])
     assert window.summary.text() == f"28 apps  ·  {total / 1e6:.1f} MB to download"
@@ -36,8 +36,8 @@ def test_install_the_chosen_ones(window, fam):
     for k in ["F", "R", "P", "M", "DU", "CB", "IS", "PM", "SM", "HB", "FS", "AR", "WM", "HX", "DB", "UN", "LN", "HW", "BK", "TM", "H", "VE", "FL", "PHOTO"]:
         window.widgets[k].check.setChecked(False)
     window._button_go()                                   # Z and W
-    assert [a[0].rsplit("/", 1)[-1].rsplit("\\", 1)[-1] for a in fam.ran] == ["PR7-Z-Setup-0.4.0.exe",
-                                                                              "PR7-W-Setup-0.3.0.exe"]
+    assert [a[0].rsplit("/", 1)[-1].rsplit("\\", 1)[-1] for a in fam.ran] == ["PR7-W-Setup-0.3.0.exe",
+                                                                              "PR7-Z-Setup-0.4.0.exe"]
     assert fam.registry[family.APPS["PR7-Z"]]["DisplayVersion"] == "0.4.0"
     assert window.mode == "progress" and not window.running
     w = window.widgets

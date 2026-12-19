@@ -86,6 +86,9 @@ APPS = [
     # Rust, a fork of PhotoCraft, with an MSI installer (per-user; a newer one replaces the older by its UpgradeCode)
     App("PHOTO", "Image editor", "Photoshop", title="Paragon Photo", kind="msi", repo_name="Paragon-Photo"),
 ]
+# Shown, installed and listed in alphabetical order (PR7-AR ... PR7-Z), whatever order they joined in above; Paragon
+# Photo, not a PR7 app, last.
+APPS = sorted(APPS, key=lambda a: (a.letter == "PHOTO", a.letter))
 BY_LETTER = {a.letter: a for a in APPS}
 
 

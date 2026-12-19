@@ -7,34 +7,34 @@ own latest GitHub release, in the family look. Python and PySide6.
 
 | App | What it is | Works like |
 |---|---|---|
-| PR7-Z | Archive manager | 7-Zip |
-| PR7-W | Text editor | Notepad2 |
-| ~~PR7-L~~ | Retired: now PR7-H's TAGS section (still updated and removable where installed) | Mp3tag |
-| PR7-F | File transfer | FileZilla |
-| PR7-E | File manager | GNOME Files |
-| PR7-R | PDF reader | SumatraPDF |
-| PR7-P | Image viewer | IrfanView |
-| PR7-M | Media player | MPC-HC |
-| PR7-Q | Screenshots | Greenshot |
-| PR7-DU | Disk usage | WizTree |
-| PR7-CB | Clipboard history | Ditto |
-| PR7-IS | File search | Everything |
-| PR7-PM | Password manager | KeePassXC |
-| PR7-SM | System monitor | Process Explorer |
-| PR7-HB | Video converter | HandBrake |
-| PR7-FS | Folder sync | FreeFileSync |
 | PR7-AR | Startup manager | Autoruns |
-| PR7-WM | File compare | WinMerge |
-| PR7-HX | Hex editor | HxD |
-| PR7-DB | SQLite browser | DB Browser for SQLite |
-| PR7-UN | Uninstaller | Revo Uninstaller |
-| PR7-LN | Launcher | Flow Launcher |
-| PR7-HW | Hardware information | HWiNFO / CPU-Z |
 | PR7-BK | Backups | Duplicati |
-| PR7-TM | Terminal | Windows Terminal / PuTTY |
-| PR7-H | Batch renamer and media manager | Advanced Renamer / tinyMediaManager |
-| PR7-VE | Video editor | DaVinci Resolve |
+| PR7-CB | Clipboard history | Ditto |
+| PR7-DB | SQLite browser | DB Browser for SQLite |
+| PR7-DU | Disk usage | WizTree |
+| PR7-E | File manager | GNOME Files |
+| PR7-F | File transfer | FileZilla |
 | PR7-FL | Image flasher | balenaEtcher |
+| PR7-FS | Folder sync | FreeFileSync |
+| PR7-H | Batch renamer and media manager | Advanced Renamer / tinyMediaManager |
+| PR7-HB | Video converter | HandBrake |
+| PR7-HW | Hardware information | HWiNFO / CPU-Z |
+| PR7-HX | Hex editor | HxD |
+| PR7-IS | File search | Everything |
+| ~~PR7-L~~ | Retired: now PR7-H's TAGS section (still updated and removable where installed) | Mp3tag |
+| PR7-LN | Launcher | Flow Launcher |
+| PR7-M | Media player | MPC-HC |
+| PR7-P | Image viewer | IrfanView |
+| PR7-PM | Password manager | KeePassXC |
+| PR7-Q | Screenshots | Greenshot |
+| PR7-R | PDF reader | SumatraPDF |
+| PR7-SM | System monitor | Process Explorer |
+| PR7-TM | Terminal | Windows Terminal / PuTTY |
+| PR7-UN | Uninstaller | Revo Uninstaller |
+| PR7-VE | Video editor | DaVinci Resolve |
+| PR7-W | Text editor | Notepad2 |
+| PR7-WM | File compare | WinMerge |
+| PR7-Z | Archive manager | 7-Zip |
 
 ## How it works
 
