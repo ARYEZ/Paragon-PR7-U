@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.20.0
+
+- **PR7-WP joins the catalog:** the family's word processor for .docx, .odt and .rtf (works like WordPad / LibreOffice
+  Writer; for Google Docs downloaded as .docx). Install and update it here like the others.
+
 ## 0.19.1
 
 - **The apps are listed in alphabetical order** (PR7-AR, PR7-BK ... PR7-WM, PR7-Z), not the order they joined the

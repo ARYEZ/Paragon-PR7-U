@@ -34,6 +34,7 @@ own latest GitHub release, in the family look. Python and PySide6.
 | PR7-VE | Video editor | DaVinci Resolve |
 | PR7-W | Text editor | Notepad2 |
 | PR7-WM | File compare | WinMerge |
+| PR7-WP | Word processor | WordPad / LibreOffice Writer |
 | PR7-Z | Archive manager | 7-Zip |
 
 ## How it works
